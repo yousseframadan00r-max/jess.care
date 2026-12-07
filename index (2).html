@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نظام الحضور والانصراف – Jessey Care</title>
+<style>
+:root{--bg:#faf7f0;--card:#fff;--tx:#2b2417;--mu:#7a6f5a;--bd:#e6dcc3;--ac:#b8892b;--ok:#2e7d4f;--bad:#c0392b;--warn:#d98b1a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1812;--card:#26221a;--tx:#f1eadb;--mu:#a99d83;--bd:#3b3527;--ac:#d9aa4a}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Segoe UI",Arial,sans-serif;font-size:15px}
+.w{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:0 0 4px;color:var(--ac)}.sub{color:var(--mu);margin-bottom:14px;font-size:13px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--tx);font:inherit}
+.btn{padding:8px 14px;border:0;border-radius:6px;background:var(--ac);color:#fff;font:inherit;cursor:pointer}
+.btn.g{background:transparent;color:var(--bad);border:1px solid var(--bd)}
+.sc{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:980px}
+th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th{color:var(--mu);font-weight:600;font-size:13px}
+.late{color:var(--warn);font-weight:600}.abs{color:var(--bad);font-weight:600}.ok{color:var(--ok)}
+.msg{color:var(--mu);padding:10px;text-align:center}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>نظام الحضور والانصراف</h1>
+<div class="sub">Jessey Care – نسخة تعمل من أي مكان (بيانات محفوظة في المتصفح)</div>
+<div class="card"><input id="q" placeholder="🔎 ابحث بالكود أو الاسم" style="width:100%;box-sizing:border-box"><div id="qr"></div></div>
+<div class="tabs"><button data-t="d" class="on">اليوم</button><button data-t="e">الموظفين</button><button data-t="g">الغيابات والأذونات</button><button data-t="p">الجزاءات</button><button data-t="a">تقرير الحضور والانصراف</button><button data-t="r">التقرير الشهري</button><button data-t="k">المدير التنفيذي</button><button data-t="u">المستخدمين</button></div>
+<div id="v"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function(){
+const LS='jc_attendance_v1';
+const SEED={employees:{"c1": {"code": "1", "name": "رضوى عبد الفتاح", "dept": "الموارد البشرية", "job": "مدير موارد بشرية", "start": "13:00", "end": "21:00"}, "c2": {"code": "2", "name": "عمرو عبد الحميد", "dept": "المالية", "job": "محاسب", "start": "11:00", "end": "19:00"}, "c3": {"code": "3", "name": "مروة محمد", "dept": "المالية", "job": "محاسب", "start": "11:00", "end": "19:00"}, "c4": {"code": "4", "name": "محمود طارق السيد", "dept": "المالية", "job": "محاسب", "start": "11:00", "end": "19:00"}, "c6": {"code": "6", "name": "شيماء عصام", "dept": "الشحن", "job": "مسؤول شحن", "start": "08:00", "end": "17:00"}, "c7": {"code": "7", "name": "سارة محمد", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c9": {"code": "9", "name": "هيثم الطاهر", "dept": "المبيعات", "job": "تيم ليدر", "start": "13:00", "end": "01:00"}, "c10": {"code": "10", "name": "حسام عزيز", "dept": "الادارة", "job": "مدير تنفيذي", "start": "13:00", "end": "02:00"}, "c12": {"code": "12", "name": "محمد سامي", "dept": "المبيعات", "job": "تيم ليدر", "start": "10:00", "end": "19:00"}, "c13": {"code": "13", "name": "دينا فايق", "dept": "المبيعات", "job": "تيم ليدر \\ خدمة العملاء", "start": "10:00", "end": "19:00"}, "c14": {"code": "14", "name": "رحمة سعيد", "dept": "المبيعات", "job": "تيم ليدر \\ المتابعات", "start": "10:00", "end": "19:00"}, "c15": {"code": "15", "name": "محمد يوسف", "dept": "الادارة", "job": "داتا إنتري", "start": "10:00", "end": "18:00"}, "c20": {"code": "20", "name": "عمر حجاج", "dept": "التسويق", "job": "مدير تسويق", "start": "12:00", "end": "20:00"}, "c21": {"code": "21", "name": "نجلاء مصطفى", "dept": "الشحن", "job": "الشحن", "start": "10:00", "end": "19:00"}, "c22": {"code": "22", "name": "شهد سيد", "dept": "الشحن", "job": "تشيكات", "start": "10:00", "end": "19:00"}, "c23": {"code": "23", "name": "مي سامي", "dept": "الشحن", "job": "تشيكات", "start": "10:00", "end": "19:00"}, "c24": {"code": "24", "name": "تقى رشدي", "dept": "الشحن", "job": "تشيكات", "start": "10:00", "end": "19:00"}, "c25": {"code": "25", "name": "آسماء رمضان", "dept": "الشحن", "job": "تشيكات", "start": "10:00", "end": "19:00"}, "c28": {"code": "28", "name": "عبد الرحمن خالد", "dept": "الشحن", "job": "مسؤل مناديب", "start": "15:00", "end": "00:00"}, "c29": {"code": "29", "name": "شهد محمد", "dept": "الشحن", "job": "تشيكات", "start": "10:00", "end": "19:00"}, "c30": {"code": "30", "name": "سيف رامي", "dept": "الشحن", "job": "مسؤل مناديب", "start": "15:00", "end": "00:00"}, "c31": {"code": "31", "name": "محمود طارق", "dept": "الشحن", "job": "طباعة فواتير", "start": "19:00", "end": "02:00"}, "c32": {"code": "32", "name": "احمد اسماعيل", "dept": "المالية", "job": "مدير مشتريات", "start": "11:00", "end": "19:00"}, "c33": {"code": "33", "name": "عمر سيد", "dept": "المالية", "job": "مدير حسابات", "start": "11:00", "end": "19:00"}, "c34": {"code": "34", "name": "ريم علاء", "dept": "المبيعات", "job": "سيلز متابعات", "start": "10:00", "end": "19:00"}, "c35": {"code": "35", "name": "مريم شريف", "dept": "المبيعات", "job": "خدمة عملاء", "start": "10:00", "end": "19:00"}, "c36": {"code": "36", "name": "زياد الطيب", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "17:00", "end": "02:00"}, "c38": {"code": "38", "name": "محمد طارق", "dept": "المبيعات", "job": "تيم ليدر", "start": "17:30", "end": "02:30"}, "c39": {"code": "39", "name": "جليله محمد ابو العلا", "dept": "الادارة", "job": "بوفيه", "start": "09:00", "end": "18:00"}, "c45": {"code": "45", "name": "اسراء نادر", "dept": "المبيعات", "job": "سيلز متابعات", "start": "10:00", "end": "19:00"}, "c46": {"code": "46", "name": "فاطمة يونس", "dept": "المبيعات", "job": "سيلز متابعات", "start": "10:00", "end": "19:00"}, "c48": {"code": "48", "name": "سلمى وائل", "dept": "المبيعات", "job": "سيلز متابعات", "start": "10:00", "end": "19:00"}, "c51": {"code": "51", "name": "شهد محمد احمد", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c52": {"code": "52", "name": "مصطفى سليم", "dept": "التسويق", "job": "اخصائي تسويق", "start": "14:00", "end": "23:00"}, "c53": {"code": "53", "name": "سارة مجى", "dept": "التسويق", "job": "اخصائي تسويق", "start": "11:00", "end": "20:00"}, "c54": {"code": "54", "name": "خالد الدهراوى", "dept": "التسويق", "job": "اخصائي تسويق", "start": "14:00", "end": "23:00"}, "c57": {"code": "57", "name": "سعاد محمد", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:30", "end": "17:30"}, "c58": {"code": "58", "name": "جوستينا مجدى", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c59": {"code": "59", "name": "نسمة فايز", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c61": {"code": "61", "name": "منه محمود", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c62": {"code": "62", "name": "شروق احمد", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c63": {"code": "63", "name": "سارة نبيل", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c64": {"code": "64", "name": "عبد الرحمن اسامة", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "17:00", "end": "02:00"}, "c65": {"code": "65", "name": "ريهام خالد", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "08:00", "end": "17:00"}, "c66": {"code": "66", "name": "مصطفى اشرف", "dept": "المبيعات", "job": "سيلز سوشيال ميديا", "start": "17:00", "end": "02:00"}, "c99": {"code": "99", "name": "عادل احمد صبحى", "dept": "الادارة", "job": "اوفيس بوي", "start": "17:00", "end": "01:00"}},settings:{approvers:{ids:['local']}}};
+let store;try{store=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){store=null}
+if(!store||!store.employees)store=JSON.parse(JSON.stringify(SEED));
+const subs={};
+const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(store))}catch(e){}};
+const snap=n=>({docs:Object.entries(store[n]||{}).map(([id,d])=>({id,data:()=>d}))});
+const fire=n=>(subs[n]||[]).forEach(cb=>cb(snap(n)));
+const db={collection:n=>({
+  onSnapshot(cb){(subs[n]=subs[n]||[]).push(cb);setTimeout(()=>cb(snap(n)),0);return()=>{}},
+  doc:id=>({set:async d=>{(store[n]=store[n]||{})[id]=JSON.parse(JSON.stringify(d));persist();fire(n)},
+            delete:async()=>{if(store[n])delete store[n][id];persist();fire(n)}})})};
+const user={id:async()=>'local',canEdit:async()=>true,isOwner:async()=>true,name:async()=>'المستخدم',
+  profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:'المستخدم'}]))};
+const dl={save:async({filename,data})=>{const b=new Blob([data],{type:'application/octet-stream'}),a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
+window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='downloads'?dl:null};
+document.addEventListener('DOMContentLoaded',()=>{
+  const w=document.querySelector('.w'),f=document.createElement('div');f.className='card row';
+  const t=document.createElement('span');t.className='sub';t.textContent='البيانات محفوظة في متصفح الجهاز ده فقط. خد نسخة احتياطية بشكل دوري:';
+  const b1=document.createElement('button');b1.className='btn';b1.textContent='نسخة احتياطية';
+  b1.onclick=()=>dl.save({filename:'jessey-care-backup-'+new Date().toISOString().slice(0,10)+'.json',data:JSON.stringify(store)});
+  const b2=document.createElement('button');b2.className='btn g';b2.style.color='var(--tx)';b2.textContent='استرجاع نسخة';
+  const fi=document.createElement('input');fi.type='file';fi.accept='.json';fi.style.display='none';
+  fi.onchange=()=>{const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!o.employees)throw 0;store=o;persist();Object.keys(subs).forEach(fire)}catch(e){alert&&0}};if(fi.files[0])r.readAsText(fi.files[0])};
+  b2.onclick=()=>fi.click();f.append(t,b1,b2,fi);w.append(f)});
+})();
+</script>
+<script>
+const $=(t,p={},...k)=>{const e=document.createElement(t);for(const a in p){if(a==='on')for(const ev in p.on)e.addEventListener(ev,p.on[ev]);else if(a==='cls')e.className=p[a];else e[a]=p[a]}k.flat().forEach(c=>e.append(c instanceof Node?c:document.createTextNode(c??'')));return e};
+let db=null,emps=[],recs={},pens={},tab='d',day=new Date().toISOString().slice(0,10),mon=day.slice(0,7),err='',admin=false,uid='',U=null,names={},aps={},apIds=[],reqs={},members={},roles={},isOw=false,myName='',RF='',RT='',SV='10:00',FV='19:00';
+const ST={p:'حاضر',a:'غائب',l:'إجازة'};
+const toMin=t=>{if(!t)return null;const[h,m]=t.split(':').map(Number);return h*60+m};
+// lateness = check-in minus shift start (if shift crosses midnight, only start matters)
+const late=(e,r)=>{if(!r||r.s!=='p'||(r.x==='t'&&exOk(r)))return 0;const a=toMin(r.i),b=toMin(e.start);return a!=null&&b!=null&&a>b?a-b:0};
+const rid=(d,id)=>d+'_'+id;
+function codePick(){let cur=null;const i=$('input',{placeholder:'الكود',inputMode:'numeric',style:'width:80px'}),o=$('span',{cls:'sub'});
+  i.addEventListener('input',()=>{const t=i.value.trim();cur=t?emps.find(e=>(e.code||'')===t)||null:null;o.className=t&&!cur?'abs':'ok';
+    o.textContent=!t?'':cur?cur.name+' · '+(cur.job||'')+(cur.dept?' · '+cur.dept:''):'مفيش موظف بالكود ده'});
+  return{el:$('span',{style:'display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap'},i,o),get:()=>cur}}
+const apSt=k=>aps[k]?aps[k].s:'';
+const exOk=r=>!!(r&&r._id&&apSt('r_'+r._id)==='a');
+const ST2=k=>({a:'معتمد',r:'مرفوض'}[apSt(k)]||'معلّق');
+const isAp=()=>!!uid&&apIds.includes(uid);
+function apBox(k){const st=apSt(k),by=aps[k]&&aps[k].by,o=[$('span',{cls:st==='a'?'ok':st==='r'?'abs':'late'},st==='a'?'✔ معتمد':st==='r'?'✖ مرفوض':'⏳ معلّق')];
+  if(by)o.push($('span',{cls:'sub'},'('+bn(by)+')'));
+  if(isAp()){if(st!=='a')o.push($('button',{cls:'btn',on:{click:()=>save(db.collection('approvals').doc(k),{s:'a',at:new Date().toISOString()})}},'اعتماد'));
+    if(st!=='r')o.push($('button',{cls:'btn g',on:{click:()=>save(db.collection('approvals').doc(k),{s:'r',at:new Date().toISOString()})}},'رفض'))}
+  return o}
+function groups(){const m=new Map();emps.forEach(e=>{const k=e.dept||'بدون قسم';if(!m.has(k))m.set(k,[]);m.get(k).push(e)});return[...m.entries()]}
+function search(){const q=(document.getElementById('q')||{}).value||'',o=document.getElementById('qr');if(!o)return;o.replaceChildren();const t=q.trim();if(!t)return;
+  const hit=emps.filter(e=>(e.code||'')===t).concat(emps.filter(e=>(e.code||'')!==t&&((e.code||'').startsWith(t)||e.name.includes(t)))).slice(0,8);
+  if(!hit.length){o.append($('div',{cls:'msg'},'مفيش موظف بالكود أو الاسم ده.'));return}
+  hit.forEach(e=>o.append($('div',{cls:'row',style:'padding:6px 0;border-top:1px solid var(--bd)'},$('b',{},'كود '+(e.code||'—')),$('span',{},e.name),$('span',{cls:'late'},'قسم: '+(e.dept||'بدون قسم')),$('span',{cls:'sub'},(e.job?e.job+' · ':'')+f12(e.start)+' – '+f12(e.end)))))}
+document.addEventListener('DOMContentLoaded',()=>document.getElementById('q').addEventListener('input',search));
+const f12=v=>{if(!v)return '';const[h,m]=v.split(':').map(Number);return((h%12)||12)+':'+String(m).padStart(2,'0')+' '+(h<12?'ص':'م')};
+const t12=(val,fn,dis)=>{const[h0,m0]=val?val.split(':').map(Number):[null,0];
+  const inp=$('input',{type:'text',inputMode:'numeric',maxLength:5,placeholder:'7:00',value:val?((h0%12)||12)+':'+String(m0).padStart(2,'0'):'',disabled:!!dis,style:'width:62px;direction:ltr;text-align:center'});
+  const sel=$('select',{disabled:!!dis},$('option',{value:'a',selected:!val||h0<12},'ص'),$('option',{value:'p',selected:!!val&&h0>=12},'م'));
+  const go=()=>{const d=inp.value.replace(/\D/g,'');if(!d){fn('');return}if(d.length>4)return;let h,m;if(d.length<=2){h=+d;m=0}else{h=+d.slice(0,-2);m=+d.slice(-2)}
+    if(h>23||m>59){inp.value=val?((h0%12)||12)+':'+String(m0).padStart(2,'0'):'';return}
+    const H=h>12?h:(sel.value==='p'?(h%12)+12:h%12);fn(String(H).padStart(2,'0')+':'+String(m).padStart(2,'0'))};
+  inp.addEventListener('change',go);sel.addEventListener('change',go);
+  return $('span',{style:'display:inline-flex;gap:4px'},inp,sel)};
+const n24=v=>{const d=String(v||'').replace(/\D/g,'');if(!d||d.length>4)return null;let h,m;if(d.length<=2){h=+d;m=0}else{h=+d.slice(0,-2);m=+d.slice(-2)}return h<24&&m<60?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'):null};
+const t24=(val,fn,dis)=>$('input',{type:'text',inputMode:'numeric',maxLength:5,placeholder:'HH:MM',value:val||'',disabled:!!dis,style:'width:70px;direction:ltr;text-align:center',on:{change:e=>{const t=e.target.value.trim(),v=t===''?'':n24(t);if(v===null){e.target.value=val||'';return}e.target.value=v;fn(v)}}});
+const dn=e=>(e.code?e.code+' - ':'')+e.name;
+const bn=id=>id?(names[id]||'مستخدم'):'';
+function loadNames(){const need=[...new Set([...Object.values(recs),...Object.values(pens),...Object.values(aps)].map(x=>x.by).concat(apIds,Object.keys(reqs)).filter(Boolean))].filter(i=>!(i in names));
+  if(!need.length||!U)return;U.profiles(need).then(ps=>{need.forEach(i=>names[i]=(ps[i]&&ps[i].name)||'');render()}).catch(()=>{})}
+async function save(ref,data){try{await ref.set({...data,by:uid})}catch(x){err='تعذر الحفظ: '+(x.message||x.code);render()}}
+
+function dayView(){
+  const box=$('div');
+  box.append($('div',{cls:'card row'},'التاريخ:',$('input',{type:'date',value:day,on:{change:e=>{day=e.target.value||day;render()}}})));
+  if(!emps.length){box.append($('div',{cls:'msg'},'ضيف الموظفين الأول من تبويب "الموظفين".'));return box}
+  const tb=$('table'),h=$('tr');['الموظف','الشيفت','الحالة','حضور','انصراف','إذن','السبب','التأخير'].forEach(x=>h.append($('th',{},x)));tb.append(h);
+  groups().forEach(([dp,list])=>{tb.append($('tr',{},$('td',{colSpan:8,style:'font-weight:700;color:var(--ac);background:var(--bg)'},dp+' ('+list.length+')')));list.forEach(e=>{
+    const r=recs[rid(day,e.id)]||{s:'',i:'',o:''},L=late(e,r);
+    const upd=ch=>save(db.collection('records').doc(rid(day,e.id)),{d:day,e:e.id,s:r.s||'',i:r.i||'',o:r.o||'',x:r.x||'',rs:r.rs||'',k:r.k||'',...ch});
+    const sel=$('select',{on:{change:x=>{const s=x.target.value;upd(s==='p'?{s,k:''}:{s,k:'',i:'',o:''})}}},$('option',{value:''},'—'),...Object.entries(ST).map(([k,v])=>$('option',{value:k,selected:r.s===k},v)));
+    const ti=t12(r.i,v=>upd({i:v}),r.s!=='p');
+    const to=t12(r.o,v=>upd({o:v}),r.s!=='p');
+    const xs=$('select',{disabled:!r.s||r.s==='l',on:{change:x=>upd({x:x.target.value})}},...[['','بدون'],['t','إذن تأخير'],['e','إذن انصراف مبكر'],['a','غياب بإذن']].map(([k,v])=>$('option',{value:k,selected:(r.x||'')===k},v)));
+    const rsn=$('input',{placeholder:r.s==='a'?'سبب الغياب':'سبب/ملاحظة',value:r.rs||'',disabled:!r.s,on:{change:x=>upd({rs:x.target.value})}});
+    tb.append($('tr',{},$('td',{},dn(e)),$('td',{},f12(e.start)+' – '+f12(e.end)),$('td',{},sel),$('td',{},ti),$('td',{},to),$('td',{},xs),$('td',{},rsn),
+      $('td',{cls:r.s==='a'?'abs':L?'late':'ok'},r.s==='a'?((r.x==='a'&&exOk(r))?'غياب بإذن':'غياب'):(r.x==='t'&&exOk(r))?'تأخير بإذن':L?L+' دقيقة':r.s==='p'?'في الميعاد':'')));
+  })});
+  box.append($('div',{cls:'card sc'},tb));return box;
+}
+
+function empView(){
+  const box=$('div'),cd=$('input',{placeholder:'الكود',style:'width:80px'}),n=$('input',{placeholder:'اسم الموظف'}),dp=$('input',{placeholder:'القسم',list:'dl',style:'width:120px'}),jb=$('input',{placeholder:'الوظيفة',style:'width:140px'}),s=t12('10:00',v=>SV=v),f=t12('19:00',v=>FV=v);
+  box.append($('datalist',{id:'dl'},...groups().map(([k])=>$('option',{value:k}))));
+  box.append($('div',{cls:'card row'},cd,n,dp,jb,'من',s,'إلى',f,$('button',{cls:'btn',on:{click:()=>{
+    if(!n.value.trim())return;const id=Math.random().toString(36).slice(2,10);
+    save(db.collection('employees').doc(id),{name:n.value.trim(),code:cd.value.trim(),dept:dp.value.trim(),job:jb.value.trim(),start:SV,end:FV});n.value='';cd.value='';jb.value='';}}},'إضافة')));
+  if(!emps.length)box.append($('div',{cls:'msg'},'لسه مفيش موظفين.'));
+  groups().forEach(([k,list])=>{box.append($('div',{style:'margin:10px 0 4px;font-weight:700;color:var(--ac)'},k+' ('+list.length+')'));
+    list.forEach(e=>box.append($('div',{cls:'card row'},$('b',{},dn(e)),$('span',{cls:'sub'},(e.job?e.job+' · ':'')+f12(e.start)+' – '+f12(e.end)),
+      $('button',{cls:'btn g',on:{click:()=>{db.collection('employees').doc(e.id).delete().catch(()=>{})}}},'حذف'))))});
+  return box;
+}
+
+const GT={a:'غياب',ax:'غياب بإذن',l:'إجازة',sk:'إجازة مرضي',t:'إذن تأخير',e:'إذن انصراف مبكر'};
+const lab=r=>r.s==='l'?(r.k==='s'?GT.sk:GT.l):r.s==='a'?(r.x==='a'?GT.ax:GT.a):(GT[r.x]||'');
+function gView(){
+  const box=$('div'),cp=codePick(),dt=$('input',{type:'date',value:day}),
+   ty=$('select',{},...Object.entries(GT).filter(([k])=>admin||['t','e','ax'].includes(k)).map(([k,v])=>$('option',{value:k},v))),rs=$('input',{placeholder:'السبب',style:'flex:1;min-width:160px'});
+  box.append($('div',{cls:'card row'},cp.el,dt,ty,rs,$('button',{cls:'btn',on:{click:()=>{
+    if(!(cp.get()||{}).id||!dt.value)return;const t=ty.value,id=rid(dt.value,(cp.get()||{}).id),o=recs[id]||{},r=rs.value.trim();
+    const base={d:dt.value,e:(cp.get()||{}).id};
+    const d=t==='a'?{...base,s:'a',i:'',o:'',x:'',rs:r}:t==='ax'?{...base,s:'a',i:'',o:'',x:'a',rs:r}:(t==='l'||t==='sk')?{...base,s:'l',k:t==='sk'?'s':'',i:'',o:'',x:'',rs:r}
+      :{i:'',o:'',...o,...base,s:(o.s&&o.s!=='a'&&o.s!=='l'?o.s:'p'),x:t,rs:r||o.rs||''};
+    save(db.collection('records').doc(id),d);rs.value='';}}},'تسجيل')));
+  box.append($('div',{cls:'card row'},'الشهر:',$('input',{type:'month',value:mon,on:{change:e=>{mon=e.target.value||mon;render()}}})));
+  const nm=id=>dn(emps.find(e=>e.id===id)||{name:'(محذوف)'});
+  const list=Object.entries(recs).filter(([,r])=>(admin?(r.s==='a'||r.s==='l'||r.x):r.x)&&r.d.startsWith(mon)).sort((a,b)=>b[1].d.localeCompare(a[1].d));
+  if(!list.length)box.append($('div',{cls:'msg'},'مفيش غيابات أو أذونات في الشهر ده.'));
+  list.forEach(([id,r])=>box.append($('div',{cls:'card row'},$('b',{},nm(r.e)),$('span',{cls:'sub'},r.d),
+    $('span',{cls:r.s==='a'&&r.x!=='a'?'abs':r.x?'ok':''},lab(r)),$('span',{},r.rs||'(من غير سبب)'),$('span',{cls:'sub'},r.by?'بواسطة: '+bn(r.by):''),apBox('r_'+id),
+    (admin||(r.s!=='a'&&r.s!=='l')?$('button',{cls:'btn g',on:{click:()=>(r.s==='a'||r.s==='l')?db.collection('records').doc(id).delete().catch(()=>{}):save(db.collection('records').doc(id),{...r,x:''})}},'حذف'):''))));
+  return box;
+}
+const PT={w:'إنذار شفوي',n:'إنذار كتابي',d:'خصم أيام',m:'خصم مبلغ (جنيه)'};
+function penView(){
+  const box=$('div'),cp=codePick(),dt=$('input',{type:'date',value:day}),
+   ty=$('select',{},...Object.entries(PT).map(([k,v])=>$('option',{value:k},v))),am=$('input',{type:'number',min:0,step:'any',placeholder:'القيمة (أيام/مبلغ)',style:'width:130px'}),
+   rs=$('input',{placeholder:'سبب الجزاء',style:'flex:1;min-width:160px'});
+  box.append($('div',{cls:'card row'},cp.el,dt,ty,am,rs,$('button',{cls:'btn',on:{click:()=>{
+    if(!(cp.get()||{}).id||!rs.value.trim())return;const id=Math.random().toString(36).slice(2,10);
+    save(db.collection('penalties').doc(id),{e:(cp.get()||{}).id,d:dt.value,t:ty.value,a:Number(am.value)||0,r:rs.value.trim()});am.value='';rs.value='';}}},'تسجيل جزاء')));
+  const list=Object.entries(pens).map(([id,p])=>({id,...p})).sort((a,b)=>b.d.localeCompare(a.d));
+  if(!list.length)box.append($('div',{cls:'msg'},'مفيش جزاءات مسجلة.'));
+  const nm=id=>dn(emps.find(e=>e.id===id)||{name:'(محذوف)'});
+  list.forEach(p=>box.append($('div',{cls:'card row'},$('b',{},nm(p.e)),$('span',{cls:'sub'},p.d),$('span',{cls:'late'},PT[p.t]+(p.a?' – '+p.a:'')),$('span',{},p.r),$('span',{cls:'sub'},p.by?'بواسطة: '+bn(p.by):''),apBox('p_'+p.id),$('button',{cls:'btn g',on:{click:()=>db.collection('penalties').doc(p.id).delete().catch(()=>{})}},'حذف'))));
+  return box;
+}
+
+function mrows(){return emps.map(e=>{let p=0,a=0,ax=0,l=0,lk=0,lc=0,lm=0,pc=0,pd=0,pm=0;
+    Object.values(recs).filter(r=>r.e===e.id&&r.d.startsWith(mon)).forEach(r=>{
+      if(r.s==='p'){p++;const m=late(e,r);if(m){lc++;lm+=m}}else if(r.s==='a'){(r.x==='a'&&exOk(r))?ax++:a++}else if(r.s==='l'){r.k==='s'?lk++:l++}});
+    Object.entries(pens).filter(([k,q])=>q.e===e.id&&q.d.startsWith(mon)&&apSt('p_'+k)==='a').forEach(([k,q])=>{pc++;if(q.t==='d')pd+=q.a;if(q.t==='m')pm+=q.a});
+    return[e.code||'',e.name,p,a,ax,l,lk,lc,lm,pc,pd,pm]})}
+async function xl(){
+  if(!window.XLSX){err='مكتبة Excel لم تتحمل، اعمل ريفريش';render();return}
+  const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};
+  const add=(n,rows)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),n);
+  const em=id=>emps.find(e=>e.id===id)||{name:'(محذوف)'};
+  const R=Object.values(recs).sort((a,b)=>a.d.localeCompare(b.d));
+  add('الموظفين',[['الكود','الاسم','القسم','الوظيفة','بداية الشيفت','نهاية الشيفت'],...emps.map(e=>[e.code||'',e.name,e.dept||'',e.job||'',f12(e.start),f12(e.end)])]);
+  add('الحضور',[['التاريخ','الكود','الموظف','الحالة','حضور','انصراف','دقائق التأخير','الإذن','السبب','آخر تعديل بواسطة'],...R.map(r=>{const e=em(r.e);return[r.d,e.code||'',e.name,ST[r.s]||'',f12(r.i),f12(r.o),late(e,r),r.x?lab(r):'',r.rs||'',bn(r.by)]})]);
+  add('الغيابات والأذونات',[['التاريخ','الكود','الموظف','النوع','السبب','الاعتماد','آخر تعديل بواسطة'],...R.filter(r=>r.s==='a'||r.s==='l'||r.x).map(r=>{const e=em(r.e);return[r.d,e.code||'',e.name,lab(r),r.rs||'',ST2('r_'+r._id),bn(r.by)]})]);
+  add('الجزاءات',[['التاريخ','الكود','الموظف','النوع','القيمة','السبب','الاعتماد','سجّله'],...Object.entries(pens).map(([k,q])=>({...q,_k:k})).sort((a,b)=>a.d.localeCompare(b.d)).map(q=>{const e=em(q.e);return[q.d,e.code||'',e.name,PT[q.t]||'',q.a||0,q.r||'',ST2('p_'+q._k),bn(q.by)]})]);
+  add('التقرير الشهري',[['الكود','الموظف','حضور','غياب','غياب بإذن','إجازة','إجازة مرضي','مرات التأخير','دقائق التأخير','عدد الجزاءات','أيام خصم','مبلغ خصم'],...mrows()]);
+  try{const d=await claude.use('downloads');if(d)await d.save({filename:'jessey-care-'+mon+'.xlsx',data:XLSX.write(wb,{type:'array',bookType:'xlsx'})})}catch(x){err='تعذر تحميل الملف';render()}
+}
+const RL={hr:'HR',leader:'ليدر',exec:'المدير التنفيذي'};
+function setRole(id,role){const map={...roles};if(role)map[id]=role;else delete map[id];
+  save(db.collection('settings').doc('roles'),{map});const has=apIds.includes(id);
+  if(role==='exec'&&!has)save(db.collection('settings').doc('approvers'),{ids:[...apIds,id]});
+  else if(role!=='exec'&&has)save(db.collection('settings').doc('approvers'),{ids:apIds.filter(x=>x!==id)})}
+function uView(){
+  const box=$('div'),ids=[...new Set([...Object.keys(members),...apIds,uid].filter(Boolean))];
+  box.append($('div',{cls:'card sub'},'الدخول والصلاحيات بتتحدد من زرار Share (Contributor = ليدر، Editor = HR أو مدير). الدور هنا للتعريف، وصاحب الصفحة هو اللي يغيره. اختيار "المدير التنفيذي" بيديه صلاحية الاعتماد.'));
+  const tb=$('table'),h=$('tr');['الاسم','الدور','آخر دخول'].forEach(x=>h.append($('th',{},x)));tb.append(h);
+  ids.forEach(id=>{const m=members[id]||{},cur=roles[id]||(apIds.includes(id)?'exec':'');
+    const sel=$('select',{on:{change:e=>setRole(id,e.target.value)}},$('option',{value:''},'—'),...Object.entries(RL).map(([k,v])=>$('option',{value:k,selected:cur===k},v)));
+    tb.append($('tr',{},$('td',{},(m.name||bn(id)||'مستخدم')+(id===uid?' (أنت)':'')),$('td',{},isOw?sel:(RL[cur]||'—')),$('td',{},m.seen?new Date(m.seen).toLocaleString('ar-EG'):'')))});
+  box.append($('div',{cls:'card sc'},ids.length?tb:$('div',{cls:'msg'},'مفيش مستخدمين لسه.')));return box}
+function kView(){
+  const box=$('div'),set=ids=>save(db.collection('settings').doc('approvers'),{ids});
+  box.append($('div',{cls:'card'},$('div',{style:'font-weight:700;margin-bottom:6px'},'المدير التنفيذي (اللي بيعتمد الغيابات والأذونات والجزاءات)'),
+    ...(apIds.length?apIds.map(id=>$('div',{cls:'row',style:'padding:4px 0'},$('b',{},bn(id)||'مستخدم'),isOw?$('button',{cls:'btn g',on:{click:()=>set(apIds.filter(x=>x!==id))}},'إزالة'):'')):[$('div',{cls:'msg'},'لسه مفيش مدير تنفيذي معتمد.')])));
+  if(uid&&!isAp())box.append($('div',{cls:'card row'},'لو أنت المدير التنفيذي:',$('button',{cls:'btn',on:{click:()=>save(db.collection('approver_requests').doc(uid),{name:myName})}},'اطلب صلاحية الاعتماد'),$('span',{cls:'sub'},'صاحب الصفحة هو اللي بيوافق على الطلب.')));
+  if(isOw){const rq=Object.entries(reqs).filter(([id])=>!apIds.includes(id));
+    box.append($('div',{cls:'card'},$('div',{style:'font-weight:700;margin-bottom:6px'},'طلبات الاعتماد'),...(rq.length?rq.map(([id,q])=>$('div',{cls:'row',style:'padding:4px 0'},$('b',{},q.name||bn(id)||'مستخدم'),$('button',{cls:'btn',on:{click:()=>set([...apIds,id])}},'اعتمده كمدير تنفيذي'))):[$('div',{cls:'msg'},'مفيش طلبات.')])))}
+  return box;
+}
+function aView(){
+  if(!RF)RF=mon+'-01';if(!RT)RT=day;
+  const box=$('div'),lst=Object.values(recs).filter(x=>x.d>=RF&&x.d<=RT);
+  box.append($('div',{cls:'card row'},'من',$('input',{type:'date',value:RF,on:{change:e=>{RF=e.target.value||RF;render()}}}),'إلى',$('input',{type:'date',value:RT,on:{change:e=>{RT=e.target.value||RT;render()}}}),$('button',{cls:'btn',on:{click:xl}},'تحميل Excel')));
+  groups().forEach(([dp,list])=>{
+    const tb=$('table'),h=$('tr');['الكود','الاسم','الوظيفة','التاريخ','حضور','انصراف','الحالة','التأخير'].forEach(x=>h.append($('th',{},x)));tb.append(h);let n=0;
+    list.forEach(e=>lst.filter(x=>x.e===e.id).sort((a,b)=>a.d.localeCompare(b.d)).forEach(x=>{n++;const L=late(e,x);
+      tb.append($('tr',{},$('td',{},e.code||''),$('td',{},e.name),$('td',{},e.job||''),$('td',{},x.d),$('td',{},f12(x.i)),$('td',{},f12(x.o)),
+        $('td',{cls:x.s==='a'&&x.x!=='a'?'abs':''},x.s==='p'?'حاضر'+(x.x?' ('+lab(x)+')':''):lab(x)),$('td',{cls:L?'late':''},L?L+' دقيقة':'')))}));
+    box.append($('div',{style:'margin:10px 0 4px;font-weight:700;color:var(--ac)'},dp+' ('+list.length+' موظف)'));
+    box.append($('div',{cls:'card sc'},n?tb:$('div',{cls:'msg'},'مفيش سجلات في الفترة دي.')))});
+  return box;
+}
+function report(){
+  const rows=mrows();
+  const box=$('div'),H=['الكود','الموظف','حضور','غياب','غياب بإذن','إجازة','إجازة مرضي','مرات التأخير','دقائق التأخير','عدد الجزاءات','أيام خصم','مبلغ خصم'];
+  box.append($('div',{cls:'card row'},'الشهر:',$('input',{type:'month',value:mon,on:{change:e=>{mon=e.target.value||mon;render()}}}),
+    $('button',{cls:'btn',on:{click:async()=>{
+      const csv='\ufeff'+[H,...rows].map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+      try{const d=await claude.use('downloads');if(d)await d.save({filename:'attendance-'+mon+'.csv',data:csv})}catch(x){}}}},'تحميل CSV'),$('button',{cls:'btn',on:{click:xl}},'تحميل Excel')));
+  const tb=$('table'),h=$('tr');H.forEach(x=>h.append($('th',{},x)));tb.append(h);
+  rows.forEach(r=>tb.append($('tr',{},...r.map((c,i)=>$('td',{cls:(i===3&&c)?'abs':(i>=7&&c)?'late':''},c)))));
+  box.append($('div',{cls:'card sc'},rows.length?tb:$('div',{cls:'msg'},'مفيش بيانات.')));return box;
+}
+
+function render(){
+  search();
+  document.querySelectorAll('.tabs button').forEach(b=>{b.style.display=(admin||b.dataset.t==='g')?'':'none';b.classList.toggle('on',b.dataset.t===tab)});
+  const v=document.getElementById('v');v.replaceChildren();
+  if(err)v.append($('div',{cls:'card abs'},err));
+  if(!db){v.append($('div',{cls:'msg'},'جاري التحميل… (لازم تفتح الصفحة بحساب عندك صلاحية)'));return}
+  v.append(tab==='d'?dayView():tab==='e'?empView():tab==='p'?penView():tab==='g'?gView():tab==='a'?aView():tab==='k'?kView():tab==='u'?uView():report());
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));render()}));
+render();
+(async()=>{
+  try{db=await claude.use('db')}catch(x){}
+  try{const u=await claude.use('user');U=u;uid=u?await u.id():'';admin=u?await u.canEdit():false;isOw=u?await u.isOwner():false;myName=u?await u.name():''}catch(x){}
+  if(!admin)tab='g';
+  if(!db){render();return}
+  if(uid)save(db.collection('members').doc(uid),{name:myName,seen:new Date().toISOString()});
+  db.collection('members').onSnapshot(s=>{members={};s.docs.forEach(d=>members[d.id]=d.data());render()},e=>{});
+  db.collection('approvals').onSnapshot(s=>{aps={};s.docs.forEach(d=>aps[d.id]=d.data());render();loadNames()},e=>{});
+  db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='approvers');apIds=d?(d.data().ids||[]):[];const d2=s.docs.find(x=>x.id==='roles');roles=d2?(d2.data().map||{}):{};render();loadNames()},e=>{});
+  if(admin)db.collection('approver_requests').onSnapshot(s=>{reqs={};s.docs.forEach(d=>reqs[d.id]=d.data());render();loadNames()},e=>{});
+  if(admin)db.collection('penalties').onSnapshot(s=>{pens={};s.docs.forEach(d=>pens[d.id]=d.data());render();loadNames()},e=>{err=e.message;render()});
+  db.collection('employees').onSnapshot(s=>{emps=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(Number(a.code)||9999)-(Number(b.code)||9999)||a.name.localeCompare(b.name,'ar'));render()},e=>{err=e.message;render()});
+  db.collection('records').onSnapshot(s=>{recs={};s.docs.forEach(d=>recs[d.id]={...d.data(),_id:d.id});render();loadNames()},e=>{err=e.message;render()});
+  render();
+})();
+</script>
+</body>
+</html>
